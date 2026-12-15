@@ -15,7 +15,7 @@ import type {
 	UsageFilters,
 } from '@/types/ai'
 
-// The team's AI, served by Grove. One module-level composable so the page and its
+// The team's AI, served by Grove. One module-level composable so the page and its (CI skip test)
 // tabs share one fetch; the server re-checks every capability. Mutations throw, so
 // the caller shows the result (a minted secret, an inline error) itself.
 

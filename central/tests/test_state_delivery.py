@@ -28,6 +28,9 @@ class TestStateDelivery(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.set_user("Administrator")
+		# A request always has a caller IP, and the code under test reads it.
+		self.addCleanup(setattr, frappe.local, "request_ip", getattr(frappe.local, "request_ip", None))
+		frappe.local.request_ip = "203.0.113.9"
 		self.addCleanup(frappe.db.rollback)
 		self.enterContext(patch.object(VirtualMachine, "ensure_subscription_enabled"))
 		self.enterContext(patch.object(VirtualMachine, "disable_active_subscription"))
@@ -121,10 +124,10 @@ class TestStateDelivery(IntegrationTestCase):
 			frappe.get_all("Error Log", filters={"method": "Rejected regional state report"}, pluck="name")
 		)
 
-		with patch.object(frappe.local, "request_ip", ip, create=True):
-			for _ in range(3):
-				with self.assertRaises(frappe.PermissionError):
-					self.deliver(self.state_report(), region="x" * 5000)
+		frappe.local.request_ip = ip
+		for _ in range(3):
+			with self.assertRaises(frappe.PermissionError):
+				self.deliver(self.state_report(), region="x" * 5000)
 
 		logged = frappe.get_all(
 			"Error Log", filters={"method": "Rejected regional state report"}, pluck="error", limit=0
@@ -362,6 +365,9 @@ class TestDeliveryRouting(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.set_user("Administrator")
+		# A request always has a caller IP, and the code under test reads it.
+		self.addCleanup(setattr, frappe.local, "request_ip", getattr(frappe.local, "request_ip", None))
+		frappe.local.request_ip = "203.0.113.9"
 		self.accepted = self.enterContext(
 			patch("central.api.state_delivery.state_delivery.accept_atlas_report")
 		)
@@ -407,6 +413,9 @@ class TestCargoServiceDelivery(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.set_user("Administrator")
+		# A request always has a caller IP, and the code under test reads it.
+		self.addCleanup(setattr, frappe.local, "request_ip", getattr(frappe.local, "request_ip", None))
+		frappe.local.request_ip = "203.0.113.9"
 		self.addCleanup(frappe.db.rollback)
 		self.region = frappe.get_doc(
 			{

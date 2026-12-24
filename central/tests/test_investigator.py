@@ -1,11 +1,13 @@
+import time
 from unittest.mock import Mock, patch
 
 import frappe
 from frappe.flow import ToolContext
-from frappe.tests import IntegrationTestCase
+from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from central.investigator.access import read_write_key
 from central.investigator.actions import call_central_api, switch_to_read_write
+from central.investigator.scrub import scrub
 from central.investigator.tools import (
 	get_performance_snapshot,
 	run_database_query,
@@ -16,6 +18,15 @@ from central.investigator.tools import (
 from central.tests.test_iam import ensure_user
 
 OPERATOR = ToolContext(session_id="test", agent="Central Investigator", user="Administrator")
+
+
+class TestScrub(UnitTestCase):
+	def test_long_text_without_spaces_is_scrubbed_quickly(self):
+		started = time.monotonic()
+		result = scrub("x" * 20000 + " --password=hunter22")
+
+		self.assertLess(time.monotonic() - started, 2)
+		self.assertNotIn("hunter22", result)
 
 
 class TestReadPilotApi(IntegrationTestCase):
